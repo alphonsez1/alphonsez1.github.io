@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Hub</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: #1a1a2e;
+  color: #eee;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3rem 1rem;
+}
+
+h1 {
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(135deg, #e94560, #f0c040);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.subtitle {
+  color: #8899aa;
+  font-size: 1rem;
+  margin-bottom: 3rem;
+}
+
+.games {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+  max-width: 900px;
+  width: 100%;
+}
+
+.game-card {
+  background: #16213e;
+  border-radius: 1rem;
+  padding: 2rem;
+  text-decoration: none;
+  color: inherit;
+  border: 2px solid #2a3a5e;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.game-card:hover {
+  border-color: #e94560;
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(233, 69, 96, 0.15);
+}
+
+.game-card h2 {
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.game-card p {
+  color: #8899aa;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  background: #0f3460;
+  border-radius: 0.3rem;
+  font-size: 0.75rem;
+  color: #aabbcc;
+}
+
+.tags { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<h1>Game Hub</h1>
+<p class="subtitle">Pick a game to play</p>
+
+<div class="games">
+  <a class="game-card" href="pathforce/index.html">
+    <h2>PathForce</h2>
+    <p>A turn-based tile-placement board game for 2–4 players. Place tiles to forge paths and force your opponents off the board, into dead zones, or into your corner.</p>
+    <div class="tags">
+      <span class="tag">2–4 players</span>
+      <span class="tag">Pass &amp; play</span>
+      <span class="tag">Strategy</span>
+    </div>
+  </a>
+</div>
+
+</body>
+</html>

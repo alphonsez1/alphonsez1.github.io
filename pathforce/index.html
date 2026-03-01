@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PathForce</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #1a1a2e;
+  --surface: #16213e;
+  --surface2: #0f3460;
+  --accent: #e94560;
+  --text: #eee;
+  --text-dim: #8899aa;
+  --red: #e94560;
+  --blue: #4ea8de;
+  --green: #4ec978;
+  --yellow: #f0c040;
+  --cell-border: #2a3a5e;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+}
+
+h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin: 1rem 0 0.25rem;
+  background: linear-gradient(135deg, var(--accent), var(--yellow));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ── Setup Screen ── */
+#setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 2rem;
+  padding: 2rem;
+  background: var(--surface);
+  border-radius: 1rem;
+  min-width: 340px;
+}
+
+#setup h2 { font-size: 1.2rem; color: var(--text-dim); }
+
+.setup-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.setup-row label {
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  min-width: 100px;
+}
+
+.setup-row button, .btn {
+  padding: 0.5rem 1.25rem;
+  border: 2px solid var(--cell-border);
+  border-radius: 0.5rem;
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.setup-row button:hover, .btn:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.setup-row button.selected, .btn.selected {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+#startBtn {
+  padding: 0.75rem 2.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 0.5rem;
+  background: linear-gradient(135deg, var(--accent), #c0392b);
+  color: white;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+#startBtn:hover { transform: scale(1.05); }
+
+/* ── Game Screen ── */
+#game { display: none; flex-direction: column; align-items: center; gap: 0.75rem; padding: 0.5rem; }
+
+#playerBar {
+  display: flex;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+  border-radius: 0.75rem;
+  font-size: 0.9rem;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.player-info {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+}
+
+.player-info.active { border-color: white; background: rgba(255,255,255,0.08); }
+.player-info.eliminated { opacity: 0.35; text-decoration: line-through; }
+
+.player-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.3);
+}
+
+#statusBar {
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  min-height: 1.4em;
+  text-align: center;
+}
+
+#boardContainer {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+canvas#board {
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+/* ── Tile Selector ── */
+#tilePanel {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+  border-radius: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+
+.tile-btn {
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--cell-border);
+  border-radius: 0.5rem;
+  background: var(--surface2);
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tile-btn:hover { border-color: var(--accent); }
+.tile-btn.selected { border-color: var(--accent); background: rgba(233,69,96,0.15); }
+.tile-btn.disabled { opacity: 0.3; pointer-events: none; }
+
+.tile-btn canvas { border-radius: 0.25rem; }
+
+.tile-label {
+  position: absolute;
+  bottom: -18px;
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+#rotateBtn {
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+}
+
+#confirmBtn {
+  padding: 0.5rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--green);
+  color: #111;
+  cursor: pointer;
+  display: none;
+}
+
+#confirmBtn:hover { filter: brightness(1.1); }
+
+/* ── Entrance Selection Overlay ── */
+.entrance-dot {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.7);
+  border: 2px solid white;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: all 0.15s;
+  z-index: 10;
+}
+
+.entrance-dot:hover { background: var(--accent); border-color: var(--accent); transform: translate(-50%, -50%) scale(1.3); }
+
+/* ── Game Over Overlay ── */
+#gameOver {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+}
+
+#gameOver .modal {
+  background: var(--surface);
+  padding: 2.5rem;
+  border-radius: 1rem;
+  text-align: center;
+  min-width: 300px;
+}
+
+#gameOver .modal h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+#gameOver .modal p { color: var(--text-dim); margin-bottom: 1.5rem; }
+</style>
+</head>
+<body>
+
+<h1>PathForce</h1>
+
+<!-- Setup Screen -->
+<div id="setup">
+  <h2>New Game</h2>
+  <div class="setup-row">
+    <label>Board Size</label>
+    <button data-size="7" class="selected">7 × 7</button>
+    <button data-size="13">13 × 13</button>
+  </div>
+  <div class="setup-row">
+    <label>Players</label>
+    <button data-players="2" class="selected">2</button>
+    <button data-players="3">3</button>
+    <button data-players="4">4</button>
+  </div>
+  <button id="startBtn">Start Game</button>
+</div>
+
+<!-- Game Screen -->
+<div id="game">
+  <div id="playerBar"></div>
+  <div id="statusBar"></div>
+  <div id="boardContainer">
+    <canvas id="board"></canvas>
+  </div>
+  <div id="tilePanel"></div>
+</div>
+
+<!-- Game Over Overlay -->
+<div id="gameOver">
+  <div class="modal">
+    <h2 id="goTitle"></h2>
+    <p id="goMsg"></p>
+    <button class="btn" onclick="location.reload()">Play Again</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  CONSTANTS & TILE DEFINITIONS
+// ═══════════════════════════════════════════════
+
+const CELL = { EMPTY: 0, TILE: 1, START: 2, DEADZONE: 3 };
+
+const PLAYER_COLORS = ['#e94560', '#4ea8de', '#4ec978', '#f0c040'];
+const PLAYER_NAMES  = ['Red', 'Blue', 'Green', 'Yellow'];
+
+// Entrance indices (clockwise from top-left):
+// 0=N-L, 1=N-R, 2=E-U, 3=E-L, 4=S-R, 5=S-L, 6=W-L, 7=W-U
+const ENTRANCE_POSITIONS = [
+  { edge: 'N', side: 0 }, // 0: N-L
+  { edge: 'N', side: 1 }, // 1: N-R
+  { edge: 'E', side: 0 }, // 2: E-U
+  { edge: 'E', side: 1 }, // 3: E-L
+  { edge: 'S', side: 1 }, // 4: S-R
+  { edge: 'S', side: 0 }, // 5: S-L
+  { edge: 'W', side: 1 }, // 6: W-L
+  { edge: 'W', side: 0 }, // 7: W-U
+];
+
+// Which entrance connects to which cell neighbor, and which entrance on that neighbor
+// exit entrance -> { dr, dc, targetEntrance }
+function getExitTarget(entrance) {
+  const map = {
+    0: { dr: -1, dc: 0, target: 5 }, // N-L exits north -> neighbor's S-L
+    1: { dr: -1, dc: 0, target: 4 }, // N-R exits north -> neighbor's S-R
+    2: { dr: 0, dc: 1, target: 7 },  // E-U exits east -> neighbor's W-U
+    3: { dr: 0, dc: 1, target: 6 },  // E-L exits east -> neighbor's W-L
+    4: { dr: 1, dc: 0, target: 1 },  // S-R exits south -> neighbor's N-R
+    5: { dr: 1, dc: 0, target: 0 },  // S-L exits south -> neighbor's N-L
+    6: { dr: 0, dc: -1, target: 3 }, // W-L exits west -> neighbor's E-L
+    7: { dr: 0, dc: -1, target: 2 }, // W-U exits west -> neighbor's E-U
+  };
+  return map[entrance];
+}
+
+// direction from entrance index: which edge does this entrance face outward?
+function entranceDirection(e) {
+  if (e <= 1) return { dr: -1, dc: 0 }; // N
+  if (e <= 3) return { dr: 0, dc: 1 };  // E
+  if (e <= 5) return { dr: 1, dc: 0 };  // S
+  return { dr: 0, dc: -1 };             // W
+}
+
+const TILE_TYPES = {
+  straightaway: { name: 'Straight', paths: [[0,5],[1,4],[2,7],[3,6]], jump: false },
+  centrifugal:  { name: 'Centrifugal', paths: [[0,7],[1,2],[3,4],[5,6]], jump: false },
+  uturn:        { name: 'U-Turn', paths: [[0,1],[2,3],[4,5],[6,7]], jump: false },
+  diagonal:     { name: 'Diagonal', paths: [[0,2],[1,7],[3,5],[4,6]], jump: false },
+  weave:        { name: 'Weave', paths: [[0,4],[1,5],[2,6],[3,7]], jump: false },
+  jump:         { name: 'Jump', paths: [[0,5],[1,4],[2,7],[3,6]], jump: true },
+};
+
+const TILE_ORDER = ['straightaway','centrifugal','uturn','diagonal','weave','jump'];
+
+function applyRotation(paths, rotation) {
+  // rotation 0-3, each step rotates 90° clockwise: entrance i -> (i+2) % 8
+  const shift = rotation * 2;
+  return paths.map(([a, b]) => [(a + shift) % 8, (b + shift) % 8]);
+}
+
+function buildPathMap(paths, rotation) {
+  const rotated = applyRotation(paths, rotation);
+  const map = {};
+  for (const [a, b] of rotated) {
+    map[a] = b;
+    map[b] = a;
+  }
+  return map;
+}
+
+// Default dead zones
+const DEADZONE_7 = [[2,2],[2,4],[3,3],[4,2],[4,4]];
+const DEADZONE_13 = [
+  [3,5],[4,3],[4,7],[5,4],[5,6],
+  [6,2],[6,5],[6,8],[7,4],[7,6],
+  [8,3],[8,7],[9,5]
+];
+
+// ═══════════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════════
+
+let G = null; // global game state
+
+function createGame(boardSize, playerCount) {
+  const N = boardSize;
+  const board = [];
+  for (let r = 0; r < N; r++) {
+    board[r] = [];
+    for (let c = 0; c < N; c++) {
+      board[r][c] = { type: CELL.EMPTY, tile: null, occupants: [] };
+    }
+  }
+
+  // Start cells per player
+  const startBlocks = getStartBlocks(N);
+  const players = [];
+
+  const cornerIndices = playerCount === 2 ? [0, 3] :
+                        playerCount === 3 ? [0, 1, 3] : [0, 1, 2, 3];
+
+  for (let i = 0; i < 4; i++) {
+    const block = startBlocks[i];
+    const isPlayer = cornerIndices.includes(i);
+    for (const [r, c] of block) {
+      board[r][c].type = isPlayer ? CELL.START : CELL.DEADZONE;
+      board[r][c].owner = isPlayer ? cornerIndices.indexOf(i) : -1;
+    }
+    if (isPlayer) {
+      players.push({
+        id: players.length,
+        colorIdx: i,
+        color: PLAYER_COLORS[i],
+        name: PLAYER_NAMES[i],
+        position: null, // { row, col, entrance } — null means on start
+        startCells: block,
+        jumpTilesRemaining: N === 7 ? 3 : 4,
+        eliminated: false,
+        hasPlacedFirst: false,
+      });
+    }
+  }
+
+  // Dead zones
+  const dzList = N === 7 ? DEADZONE_7 : DEADZONE_13;
+  for (const [r, c] of dzList) {
+    board[r][c].type = CELL.DEADZONE;
+  }
+
+  return {
+    boardSize: N,
+    playerCount,
+    currentPlayer: 0,
+    players,
+    board,
+    phase: 'SELECT_TILE', // SELECT_TILE | PLACE_TILE | SELECT_ENTRANCE | ANIMATING | GAME_OVER
+    selectedTile: null,
+    selectedRotation: 0,
+    validPlacements: [],
+    placedCell: null,
+    winner: null,
+  };
+}
+
+function getStartBlocks(N) {
+  if (N === 7) {
+    return [
+      [[0,0]],
+      [[0,6]],
+      [[6,0]],
+      [[6,6]],
+    ];
+  }
+  return [
+    [[0,0],[0,1],[1,0],[1,1]],
+    [[0,11],[0,12],[1,11],[1,12]],
+    [[11,0],[11,1],[12,0],[12,1]],
+    [[11,11],[11,12],[12,11],[12,12]],
+  ];
+}
+
+function getAdjacentToStart(player, board, N) {
+  const cells = [];
+  const startSet = new Set(player.startCells.map(([r,c]) => `${r},${c}`));
+  for (const [sr, sc] of player.startCells) {
+    for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+      const nr = sr + dr, nc = sc + dc;
+      if (nr < 0 || nr >= N || nc < 0 || nc >= N) continue;
+      const key = `${nr},${nc}`;
+      if (startSet.has(key)) continue;
+      if (board[nr][nc].type === CELL.EMPTY && !cells.some(([r,c]) => r===nr && c===nc)) {
+        cells.push([nr, nc]);
+      }
+    }
+  }
+  return cells;
+}
+
+function getEntrancesOnEdge(tileRow, tileCol, startCells) {
+  // Which edge(s) of the tile face the start block?
+  const entrances = [];
+  const startSet = new Set(startCells.map(([r,c]) => `${r},${c}`));
+  // Check each direction from the tile
+  const edgeMap = [
+    { dr: -1, dc: 0, entrances: [0, 1] }, // North edge
+    { dr: 0, dc: 1,  entrances: [2, 3] }, // East edge
+    { dr: 1, dc: 0,  entrances: [4, 5] }, // South edge
+    { dr: 0, dc: -1, entrances: [6, 7] }, // West edge
+  ];
+  for (const { dr, dc, entrances: ents } of edgeMap) {
+    const nr = tileRow + dr, nc = tileCol + dc;
+    if (startSet.has(`${nr},${nc}`)) {
+      entrances.push(...ents);
+    }
+  }
+  return entrances;
+}
+
+// ═══════════════════════════════════════════════
+//  MOVEMENT ENGINE
+// ═══════════════════════════════════════════════
+
+function resolveMovement(state, playerIdx, startEntrance) {
+  const player = state.players[playerIdx];
+  const N = state.boardSize;
+  // Each step: { row, col, enterEntrance, exitEntrance, tileType, event? }
+  // Final step has event: 'stop' | 'off_board' | 'deadzone' | 'reach_start'
+  // For 'stop': the player's final position is (row, col, exitEntrance) on that tile
+  const steps = [];
+
+  let row, col, entrance;
+
+  if (!player.hasPlacedFirst) {
+    row = state.placedCell[0];
+    col = state.placedCell[1];
+    entrance = startEntrance;
+  } else {
+    // Player is on (pos.row, pos.col) at exit entrance pos.entrance
+    // They enter the next cell in the exit direction
+    const exit = getExitTarget(player.position.entrance);
+    row = player.position.row + exit.dr;
+    col = player.position.col + exit.dc;
+    entrance = exit.target;
+  }
+
+  const maxIter = N * N * 2;
+  let iter = 0;
+
+  while (iter++ < maxIter) {
+    if (row < 0 || row >= N || col < 0 || col >= N) {
+      steps.push({ event: 'off_board' });
+      return steps;
+    }
+
+    const cell = state.board[row][col];
+
+    if (cell.type === CELL.DEADZONE) {
+      steps.push({ event: 'deadzone' });
+      return steps;
+    }
+
+    if (cell.type === CELL.START && cell.owner !== undefined && cell.owner !== playerIdx) {
+      steps.push({ event: 'reach_start', targetPlayer: cell.owner });
+      return steps;
+    }
+
+    if (cell.type !== CELL.TILE || !cell.tile) {
+      // Reached an empty cell — player stays on the PREVIOUS tile at its exit entrance.
+      // If this is the very first step (just placed tile, no path traversal yet), they
+      // stay at the entrance of the placed tile. This shouldn't normally happen.
+      steps.push({ event: 'stop_empty' });
+      return steps;
+    }
+
+    // Follow the tile's path
+    const pathMap = buildPathMap(TILE_TYPES[cell.tile.tileType].paths, cell.tile.rotation);
+    const exitEntrance = pathMap[entrance];
+    if (exitEntrance === undefined) {
+      steps.push({ row, col, enterEntrance: entrance, exitEntrance: entrance, event: 'stop' });
+      return steps;
+    }
+
+    steps.push({ row, col, enterEntrance: entrance, exitEntrance, tileType: cell.tile.tileType });
+
+    // Check what's next: is the exit facing off-board, dead zone, empty, or another tile?
+    const exitDir = getExitTarget(exitEntrance);
+    const nextR = row + exitDir.dr, nextC = col + exitDir.dc;
+
+    // Jump tile: skip one cell, land on the next
+    if (cell.tile.tileType === 'jump') {
+      const dir = entranceDirection(exitEntrance);
+      const skipR = row + dir.dr, skipC = col + dir.dc;
+      const landR = row + dir.dr * 2, landC = col + dir.dc * 2;
+
+      if (skipR < 0 || skipR >= N || skipC < 0 || skipC >= N) {
+        steps.push({ event: 'off_board' });
+        return steps;
+      }
+      if (state.board[skipR][skipC].type === CELL.DEADZONE) {
+        steps.push({ event: 'deadzone' });
+        return steps;
+      }
+      if (landR < 0 || landR >= N || landC < 0 || landC >= N) {
+        steps.push({ event: 'off_board' });
+        return steps;
+      }
+
+      const landEntrance = exitDir.target;
+      row = landR;
+      col = landC;
+      entrance = landEntrance;
+      continue;
+    }
+
+    // Normal: move to adjacent cell
+    row = nextR;
+    col = nextC;
+    entrance = exitDir.target;
+  }
+
+  steps.push({ event: 'stop' });
+  return steps;
+}
+
+function findAffectedPlayers(state) {
+  const affected = [];
+  const [pr, pc] = state.placedCell;
+
+  for (let i = 0; i < state.players.length; i++) {
+    const p = state.players[i];
+    if (p.eliminated || !p.position) continue;
+    if (i === state.currentPlayer) continue;
+
+    // Does this player's exit entrance point into the placed cell?
+    const exit = getExitTarget(p.position.entrance);
+    const targetR = p.position.row + exit.dr;
+    const targetC = p.position.col + exit.dc;
+    if (targetR === pr && targetC === pc) {
+      affected.push(i);
+    }
+  }
+  return affected;
+}
+
+// ═══════════════════════════════════════════════
+//  RENDERING
+// ═══════════════════════════════════════════════
+
+let cellSize = 50;
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+
+function calcCellSize() {
+  const maxW = Math.min(window.innerWidth - 40, 800);
+  const maxH = Math.min(window.innerHeight - 280, 700);
+  if (!G) return 50;
+  const s = Math.floor(Math.min(maxW / G.boardSize, maxH / G.boardSize));
+  return Math.max(30, Math.min(s, 60));
+}
+
+function resizeCanvas() {
+  cellSize = calcCellSize();
+  canvas.width = G.boardSize * cellSize;
+  canvas.height = G.boardSize * cellSize;
+}
+
+function drawBoard() {
+  if (!G) return;
+  const N = G.boardSize;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const x = c * cellSize, y = r * cellSize;
+      const cell = G.board[r][c];
+
+      // Background
+      if (cell.type === CELL.DEADZONE) {
+        ctx.fillStyle = '#2a1520';
+        ctx.fillRect(x, y, cellSize, cellSize);
+        drawDeadZonePattern(x, y);
+      } else if (cell.type === CELL.START) {
+        const pIdx = cell.owner;
+        if (pIdx !== undefined && pIdx >= 0) {
+          ctx.fillStyle = G.players[pIdx].color + '30';
+        } else {
+          ctx.fillStyle = '#1a2040';
+        }
+        ctx.fillRect(x, y, cellSize, cellSize);
+        ctx.fillStyle = '#ffffff20';
+        ctx.font = `bold ${cellSize * 0.5}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('P', x + cellSize/2, y + cellSize/2);
+      } else if (cell.type === CELL.TILE && cell.tile) {
+        ctx.fillStyle = '#1a2a45';
+        ctx.fillRect(x, y, cellSize, cellSize);
+        drawTilePaths(x, y, cell.tile.tileType, cell.tile.rotation);
+      } else {
+        ctx.fillStyle = '#0d1b30';
+        ctx.fillRect(x, y, cellSize, cellSize);
+      }
+
+      // Highlight valid placements
+      if (G.phase === 'PLACE_TILE' && G.validPlacements.some(([vr,vc]) => vr===r && vc===c)) {
+        ctx.fillStyle = 'rgba(233,69,96,0.2)';
+        ctx.fillRect(x, y, cellSize, cellSize);
+        ctx.strokeStyle = 'rgba(233,69,96,0.7)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+      }
+
+      // Grid lines
+      ctx.strokeStyle = '#2a3a5e';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, cellSize, cellSize);
+    }
+  }
+
+  // Draw players
+  for (const p of G.players) {
+    if (p.eliminated) continue;
+    if (!p.position) {
+      // Draw on start
+      const [sr, sc] = p.startCells[0];
+      const x = sc * cellSize + cellSize / 2;
+      const y = sr * cellSize + cellSize / 2;
+      drawPlayerToken(x, y, p.color, true);
+    } else {
+      const px = getEntrancePixelPos(p.position.row, p.position.col, p.position.entrance);
+      drawPlayerToken(px.x, px.y, p.color, false);
+    }
+  }
+}
+
+function drawDeadZonePattern(x, y) {
+  ctx.strokeStyle = '#5a2535';
+  ctx.lineWidth = 1.5;
+  const step = cellSize / 4;
+  for (let i = step; i < cellSize; i += step) {
+    ctx.beginPath(); ctx.moveTo(x + i, y); ctx.lineTo(x, y + i); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + cellSize, y + i); ctx.lineTo(x + i, y + cellSize); ctx.stroke();
+  }
+  ctx.fillStyle = '#aa3050';
+  ctx.font = `bold ${cellSize * 0.4}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('X', x + cellSize/2, y + cellSize/2);
+}
+
+function getEntrancePixelPos(row, col, entrance) {
+  const x = col * cellSize, y = row * cellSize;
+  const third = cellSize / 3;
+  const positions = [
+    { x: x + third, y: y + 2 },           // 0: N-L
+    { x: x + 2*third, y: y + 2 },         // 1: N-R
+    { x: x + cellSize - 2, y: y + third }, // 2: E-U
+    { x: x + cellSize - 2, y: y + 2*third }, // 3: E-L
+    { x: x + 2*third, y: y + cellSize - 2 }, // 4: S-R
+    { x: x + third, y: y + cellSize - 2 },   // 5: S-L
+    { x: x + 2, y: y + 2*third },         // 6: W-L
+    { x: x + 2, y: y + third },           // 7: W-U
+  ];
+  return positions[entrance];
+}
+
+function drawTilePaths(x, y, tileType, rotation) {
+  const paths = applyRotation(TILE_TYPES[tileType].paths, rotation);
+  const isJump = tileType === 'jump';
+
+  for (const [a, b] of paths) {
+    const pa = getEntranceLocalPos(a);
+    const pb = getEntranceLocalPos(b);
+
+    ctx.beginPath();
+    ctx.strokeStyle = isJump ? '#f0c040' : '#5588bb';
+    ctx.lineWidth = isJump ? 3 : 2.5;
+
+    const ax = x + pa.x * cellSize, ay = y + pa.y * cellSize;
+    const bx = x + pb.x * cellSize, by = y + pb.y * cellSize;
+    const cx = x + cellSize/2, cy = y + cellSize/2;
+
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo(cx, cy, bx, by);
+    ctx.stroke();
+
+    // Draw entrance dots
+    ctx.fillStyle = '#ffffff60';
+    ctx.beginPath(); ctx.arc(ax, ay, 3, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI*2); ctx.fill();
+  }
+
+  if (isJump) {
+    ctx.fillStyle = '#f0c04060';
+    ctx.font = `bold ${cellSize*0.25}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('J', x + cellSize/2, y + cellSize/2);
+  }
+}
+
+function getEntranceLocalPos(entrance) {
+  const t = 1/3;
+  const positions = [
+    { x: t, y: 0 },       // 0: N-L
+    { x: 2*t, y: 0 },     // 1: N-R
+    { x: 1, y: t },       // 2: E-U
+    { x: 1, y: 2*t },     // 3: E-L
+    { x: 2*t, y: 1 },     // 4: S-R
+    { x: t, y: 1 },       // 5: S-L
+    { x: 0, y: 2*t },     // 6: W-L
+    { x: 0, y: t },       // 7: W-U
+  ];
+  return positions[entrance];
+}
+
+function drawPlayerToken(x, y, color, onStart) {
+  const r = cellSize * (onStart ? 0.2 : 0.15);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function drawTilePreview(cvs, tileType, rotation, size) {
+  const c = cvs.getContext('2d');
+  cvs.width = size;
+  cvs.height = size;
+  c.clearRect(0, 0, size, size);
+
+  c.fillStyle = '#1a2a45';
+  c.fillRect(0, 0, size, size);
+
+  const paths = applyRotation(TILE_TYPES[tileType].paths, rotation);
+  const isJump = tileType === 'jump';
+
+  for (const [a, b] of paths) {
+    const pa = getEntranceLocalPos(a);
+    const pb = getEntranceLocalPos(b);
+
+    c.beginPath();
+    c.strokeStyle = isJump ? '#f0c040' : '#5588bb';
+    c.lineWidth = isJump ? 2.5 : 2;
+
+    const ax = pa.x * size, ay = pa.y * size;
+    const bx = pb.x * size, by = pb.y * size;
+
+    c.moveTo(ax, ay);
+    c.quadraticCurveTo(size/2, size/2, bx, by);
+    c.stroke();
+  }
+
+  if (isJump) {
+    c.fillStyle = '#f0c04080';
+    c.font = `bold ${size*0.3}px sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('J', size/2, size/2);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  UI LOGIC
+// ═══════════════════════════════════════════════
+
+function updatePlayerBar() {
+  const bar = document.getElementById('playerBar');
+  bar.innerHTML = '';
+  for (const p of G.players) {
+    const div = document.createElement('div');
+    div.className = 'player-info' +
+      (p.id === G.currentPlayer && !p.eliminated ? ' active' : '') +
+      (p.eliminated ? ' eliminated' : '');
+    div.innerHTML = `
+      <span class="player-dot" style="background:${p.color}"></span>
+      <span>${p.name}</span>
+      <span style="color:var(--text-dim);font-size:0.8em">J:${p.jumpTilesRemaining}</span>
+    `;
+    bar.appendChild(div);
+  }
+}
+
+function setStatus(msg) {
+  document.getElementById('statusBar').textContent = msg;
+}
+
+function buildTilePanel() {
+  const panel = document.getElementById('tilePanel');
+  panel.innerHTML = '';
+
+  const player = G.players[G.currentPlayer];
+
+  for (const type of TILE_ORDER) {
+    const def = TILE_TYPES[type];
+    const btn = document.createElement('div');
+    btn.className = 'tile-btn';
+    if (type === 'jump' && player.jumpTilesRemaining <= 0) {
+      btn.classList.add('disabled');
+    }
+    if (G.selectedTile === type) btn.classList.add('selected');
+
+    const cvs = document.createElement('canvas');
+    drawTilePreview(cvs, type, G.selectedTile === type ? G.selectedRotation : 0, 52);
+    btn.appendChild(cvs);
+
+    const label = document.createElement('span');
+    label.className = 'tile-label';
+    label.textContent = def.name;
+
+    btn.addEventListener('click', () => selectTile(type));
+    btn.appendChild(label);
+    panel.appendChild(btn);
+  }
+
+  // Rotate button
+  const rotBtn = document.createElement('button');
+  rotBtn.className = 'btn';
+  rotBtn.id = 'rotateBtn';
+  rotBtn.textContent = '↻ Rotate';
+  rotBtn.addEventListener('click', rotateTile);
+  panel.appendChild(rotBtn);
+
+  // Confirm button
+  const confBtn = document.createElement('button');
+  confBtn.id = 'confirmBtn';
+  confBtn.textContent = '✓ Place';
+  confBtn.style.display = G.phase === 'PLACE_TILE' && G.selectedTile ? 'block' : 'none';
+  panel.appendChild(confBtn);
+}
+
+function selectTile(type) {
+  if (G.phase !== 'SELECT_TILE' && G.phase !== 'PLACE_TILE') return;
+  G.selectedTile = type;
+  G.selectedRotation = 0;
+  G.phase = 'PLACE_TILE';
+
+  const player = G.players[G.currentPlayer];
+  if (!player.hasPlacedFirst) {
+    G.validPlacements = getAdjacentToStart(player, G.board, G.boardSize);
+  } else {
+    const exit = getExitTarget(player.position.entrance);
+    const nr = player.position.row + exit.dr;
+    const nc = player.position.col + exit.dc;
+    G.validPlacements = [[nr, nc]];
+  }
+
+  setStatus(`${player.name}: Click a highlighted cell to place ${TILE_TYPES[type].name}`);
+  buildTilePanel();
+  drawBoard();
+}
+
+function rotateTile() {
+  if (!G.selectedTile) return;
+  G.selectedRotation = (G.selectedRotation + 1) % 4;
+  buildTilePanel();
+  drawBoard();
+}
+
+function handleBoardClick(e) {
+  if (!G) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const col = Math.floor(mx / cellSize), row = Math.floor(my / cellSize);
+
+  if (G.phase === 'PLACE_TILE') {
+    if (!G.validPlacements.some(([r,c]) => r===row && c===col)) return;
+    placeTile(row, col);
+  }
+}
+
+function placeTile(row, col) {
+  const player = G.players[G.currentPlayer];
+  const cell = G.board[row][col];
+
+  cell.type = CELL.TILE;
+  cell.tile = { tileType: G.selectedTile, rotation: G.selectedRotation };
+
+  if (G.selectedTile === 'jump') {
+    player.jumpTilesRemaining--;
+  }
+
+  G.placedCell = [row, col];
+  G.validPlacements = [];
+
+  if (!player.hasPlacedFirst) {
+    // Need entrance selection
+    G.phase = 'SELECT_ENTRANCE';
+    setStatus(`${player.name}: Click an entrance to start your path`);
+    drawBoard();
+    showEntranceSelection(row, col, player);
+  } else {
+    // Auto-move: player enters from their facing direction
+    executeMovement();
+  }
+}
+
+function showEntranceSelection(tileRow, tileCol, player) {
+  // Remove existing dots
+  clearEntranceDots();
+
+  const entrances = getEntrancesOnEdge(tileRow, tileCol, player.startCells);
+  const container = document.getElementById('boardContainer');
+
+  for (const ent of entrances) {
+    const pos = getEntrancePixelPos(tileRow, tileCol, ent);
+    const dot = document.createElement('div');
+    dot.className = 'entrance-dot';
+    dot.style.left = pos.x + 'px';
+    dot.style.top = pos.y + 'px';
+    dot.addEventListener('click', () => {
+      clearEntranceDots();
+      selectEntrance(ent);
+    });
+    container.appendChild(dot);
+  }
+}
+
+function clearEntranceDots() {
+  document.querySelectorAll('.entrance-dot').forEach(d => d.remove());
+}
+
+function selectEntrance(entrance) {
+  const player = G.players[G.currentPlayer];
+  const steps = resolveMovement(G, G.currentPlayer, entrance);
+
+  player.hasPlacedFirst = true;
+  applyMovementResult(G.currentPlayer, steps);
+
+  // Check for other affected players
+  const affected = findAffectedPlayers(G);
+  for (const pidx of affected) {
+    const otherSteps = resolveMovement(G, pidx, null);
+    applyMovementResult(pidx, otherSteps);
+  }
+
+  checkGameEnd();
+}
+
+function executeMovement() {
+  const player = G.players[G.currentPlayer];
+  const steps = resolveMovement(G, G.currentPlayer, null);
+  applyMovementResult(G.currentPlayer, steps);
+
+  // Check for other affected players
+  const affected = findAffectedPlayers(G);
+  for (const pidx of affected) {
+    const otherSteps = resolveMovement(G, pidx, null);
+    applyMovementResult(pidx, otherSteps);
+  }
+
+  checkGameEnd();
+}
+
+function applyMovementResult(playerIdx, steps) {
+  const player = G.players[playerIdx];
+  if (steps.length === 0) return;
+
+  const last = steps[steps.length - 1];
+
+  if (last.event === 'off_board' || last.event === 'deadzone') {
+    player.eliminated = true;
+    player.position = null;
+    return;
+  }
+
+  if (last.event === 'reach_start') {
+    const targetPlayer = G.players[last.targetPlayer];
+    targetPlayer.eliminated = true;
+    targetPlayer.position = null;
+    // The moving player stays on the last tile they traversed
+    const lastTile = findLastTileStep(steps);
+    if (lastTile) {
+      player.position = { row: lastTile.row, col: lastTile.col, entrance: lastTile.exitEntrance };
+    }
+    return;
+  }
+
+  // 'stop', 'stop_empty', or a regular tile step as the last entry
+  // Find the last tile step (the one with row, col, exitEntrance)
+  const lastTile = findLastTileStep(steps);
+  if (lastTile) {
+    player.position = { row: lastTile.row, col: lastTile.col, entrance: lastTile.exitEntrance };
+  }
+}
+
+function findLastTileStep(steps) {
+  for (let i = steps.length - 1; i >= 0; i--) {
+    if (steps[i].row !== undefined && steps[i].exitEntrance !== undefined) {
+      return steps[i];
+    }
+  }
+  return null;
+}
+
+function checkGameEnd() {
+  // Check draw: two players on exact same entrance
+  const alive = G.players.filter(p => !p.eliminated && p.position);
+  for (let i = 0; i < alive.length; i++) {
+    for (let j = i + 1; j < alive.length; j++) {
+      const a = alive[i], b = alive[j];
+      if (a.position && b.position &&
+          a.position.row === b.position.row &&
+          a.position.col === b.position.col &&
+          a.position.entrance === b.position.entrance) {
+        a.eliminated = true;
+        b.eliminated = true;
+      }
+    }
+  }
+
+  const remaining = G.players.filter(p => !p.eliminated);
+  if (remaining.length <= 1) {
+    G.phase = 'GAME_OVER';
+    if (remaining.length === 1) {
+      showGameOver(`${remaining[0].name} Wins!`, 'Last player standing.');
+    } else {
+      showGameOver('Draw!', 'All players eliminated.');
+    }
+    drawBoard();
+    updatePlayerBar();
+    return;
+  }
+
+  // Advance to next player
+  advanceTurn();
+}
+
+function advanceTurn() {
+  let next = (G.currentPlayer + 1) % G.players.length;
+  let safety = 0;
+  while (G.players[next].eliminated && safety < G.players.length) {
+    next = (next + 1) % G.players.length;
+    safety++;
+  }
+  G.currentPlayer = next;
+  G.phase = 'SELECT_TILE';
+  G.selectedTile = null;
+  G.selectedRotation = 0;
+  G.validPlacements = [];
+  G.placedCell = null;
+
+  const player = G.players[G.currentPlayer];
+  setStatus(`${player.name}'s turn — select a tile`);
+  updatePlayerBar();
+  buildTilePanel();
+  drawBoard();
+}
+
+function showGameOver(title, msg) {
+  document.getElementById('goTitle').textContent = title;
+  document.getElementById('goMsg').textContent = msg;
+  document.getElementById('gameOver').style.display = 'flex';
+}
+
+// ═══════════════════════════════════════════════
+//  SETUP SCREEN
+// ═══════════════════════════════════════════════
+
+let setupSize = 7;
+let setupPlayers = 2;
+
+document.querySelectorAll('[data-size]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-size]').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    setupSize = parseInt(btn.dataset.size);
+  });
+});
+
+document.querySelectorAll('[data-players]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-players]').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    setupPlayers = parseInt(btn.dataset.players);
+  });
+});
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('game').style.display = 'flex';
+
+  G = createGame(setupSize, setupPlayers);
+  resizeCanvas();
+  updatePlayerBar();
+  buildTilePanel();
+
+  const player = G.players[0];
+  setStatus(`${player.name}'s turn — select a tile`);
+  drawBoard();
+});
+
+canvas.addEventListener('click', handleBoardClick);
+
+window.addEventListener('resize', () => {
+  if (!G) return;
+  resizeCanvas();
+  drawBoard();
+});
+
+</script>
+</body>
+</html>
